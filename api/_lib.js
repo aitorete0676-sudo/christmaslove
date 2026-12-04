@@ -107,12 +107,12 @@ function videoOk(v) {
   return '';
 }
 export function limpiar(entrada, previo) {
-  const out = { para: txt(entrada.para, 40), de: txt(entrada.de, 40), pie: txt(entrada.pie, 80), dias: {} };
+  const out = { para: txt(entrada.para, 200), de: txt(entrada.de, 200), pie: txt(entrada.pie, 1000), dias: {} };
   for (let n = 1; n <= 24; n++) {
     const d = (entrada.dias && entrada.dias[n]) || {};
     out.dias[n] = {
-      titulo: txt(d.titulo, 80),
-      texto: txt(d.texto, 3000),
+      titulo: txt(d.titulo, 1000),
+      texto: txt(d.texto, 100000),
       fotos: (Array.isArray(d.fotos) ? d.fotos : []).filter(urlPropia).slice(0, MAX_FOTOS_DIA),
       video: videoOk(d.video),
     };

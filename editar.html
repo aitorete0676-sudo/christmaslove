@@ -97,10 +97,10 @@ details.dia summary::-webkit-details-marker{display:none}
   <h2>Para quién es</h2>
   <div class="box">
     <div class="row">
-      <div class="field"><label for="para">Para</label><input type="text" id="para" placeholder="Lucía, mi amor…" maxlength="40" autocomplete="off"></div>
-      <div class="field"><label for="de">Tu firma</label><input type="text" id="de" placeholder="Tu nombre" maxlength="40" autocomplete="off"></div>
+      <div class="field"><label for="para">Para</label><input type="text" id="para" placeholder="Lucía, mi amor…" autocomplete="off"></div>
+      <div class="field"><label for="de">Tu firma</label><input type="text" id="de" placeholder="Tu nombre" autocomplete="off"></div>
     </div>
-    <div class="field" style="margin:0"><label for="pie">Frase final</label><input type="text" id="pie" maxlength="80"></div>
+    <div class="field" style="margin:0"><label for="pie">Frase final</label><input type="text" id="pie"></div>
   </div>
 
   <h2>Los 24 días</h2>
@@ -201,8 +201,8 @@ function pintar() {
     return `<details class="dia d${n % 4}" data-n="${n}">
       <summary><span class="n">${n}</span><span class="st"><b></b><small></small></span><span class="ok"></span></summary>
       <div class="cuerpo">
-        <div class="field"><label for="t${n}">Título</label><input type="text" id="t${n}" data-k="titulo" maxlength="80" value="${esc(d.titulo)}" placeholder="Ej: Nuestra primera cita"></div>
-        <div class="field"><label for="x${n}">Mensaje</label><textarea id="x${n}" data-k="texto" maxlength="3000" placeholder="Lo que quieras que lea ese día">${esc(d.texto)}</textarea></div>
+        <div class="field"><label for="t${n}">Título</label><input type="text" id="t${n}" data-k="titulo" value="${esc(d.titulo)}" placeholder="Ej: Nuestra primera cita"></div>
+        <div class="field"><label for="x${n}">Mensaje</label><textarea id="x${n}" data-k="texto" placeholder="Lo que quieras que lea ese día">${esc(d.texto)}</textarea></div>
         <label>Fotos (hasta ${MAX_FOTOS})</label>
         <div class="thumbs"></div>
         <div class="dos"><span class="btn file verde">Añadir fotos<input type="file" accept="image/*" multiple data-fotos aria-label="Añadir fotos del día ${n}"></span><button type="button" class="btn" data-pegar>Pegar foto</button></div>

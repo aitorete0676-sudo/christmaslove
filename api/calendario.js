@@ -17,7 +17,7 @@ export async function PUT(req) {
   if (!doc) return error('No existe', 404);
   if (!tokenOk(doc, tokenDe(req))) return error('Enlace de edición no válido', 403);
   const raw = await req.text();
-  if (raw.length > 300_000) return error('Demasiado contenido', 413);
+  if (raw.length > 4_000_000) return error('Demasiado contenido', 413);
   let entrada; try { entrada = JSON.parse(raw); } catch { return error('JSON no válido'); }
   const nuevo = limpiar(entrada, doc);
   nuevo.editado = Date.now();
