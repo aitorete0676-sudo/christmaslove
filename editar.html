@@ -58,6 +58,9 @@ details.dia summary::-webkit-details-marker{display:none}
 .file{position:relative;overflow:hidden}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
 .vid{margin-top:8px;font-size:14px;color:var(--muted)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:600;font-size:15px;cursor:pointer}
+.chk input{width:22px;height:22px;flex:0 0 22px;margin:0;accent-color:var(--red)}
+.jinfo{display:block;color:var(--muted);font-size:13px;margin-top:4px;letter-spacing:.04em}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .o{display:flex;align-items:center;gap:10px;margin:12px 0 8px;color:var(--muted);font-size:13px}
 .o::before,.o::after{content:"";flex:1;height:1px;background:var(--line)}
@@ -178,7 +181,7 @@ async function enviar() {
 addEventListener('beforeunload', e => { if (/Sin guardar|Guardando/.test($('estadoGuardado').textContent)) { e.preventDefault(); e.returnValue = ''; } });
 
 const listo = d => !!(d.titulo.trim() || d.texto.trim() || d.fotos.length || d.video);
-function resumen(d) { const p = []; if (d.fotos.length) p.push(d.fotos.length + (d.fotos.length > 1 ? ' fotos' : ' foto')); if (d.video) p.push('vídeo'); if (d.texto.trim()) p.push('mensaje'); return p.join(' · ') || 'Vacío'; }
+function resumen(d) { const p = []; if (d.fotos.length) p.push(d.fotos.length + (d.fotos.length > 1 ? ' fotos' : ' foto')); if (d.video) p.push('vídeo'); if (d.texto.trim()) p.push('mensaje'); if (d.juego && d.juego.activo) p.push('🔒 juego'); return p.join(' · ') || 'Vacío'; }
 function progreso() { const n = Object.values(S.dias).filter(listo).length; $('progt').textContent = n + ' de 24 días listos'; $('fill').style.width = (n / 24 * 100) + '%'; }
 const caja = n => document.querySelector(`details[data-n="${n}"]`);
 function pintarCab(n) {
@@ -210,10 +213,18 @@ function pintar() {
         <div class="field"><label for="v${n}">Enlace de YouTube</label><input type="url" id="v${n}" data-k="video" value="${esc(yt)}" placeholder="https://youtu.be/…" inputmode="url"></div>
         <span class="btn file" style="width:100%">O subir un vídeo del carrete (máx. 150 MB)<input type="file" accept="video/*" data-video aria-label="Subir vídeo del día ${n}"></span>
         <div class="vid"></div>
+        <div class="o">juego (opcional)</div>
+        <label class="chk"><input type="checkbox" data-j="activo" ${d.juego && d.juego.activo ? 'checked' : ''}> Bloquear este día con un juego de adivinar la palabra</label>
+        <div class="juego" ${d.juego && d.juego.activo ? '' : 'hidden'}>
+          <p class="hint" style="margin:6px 0 10px">Ella verá el título, tus instrucciones y un hueco por letra. Al acertar, se desbloquean las fotos, el mensaje y el vídeo de arriba.</p>
+          <div class="field"><label for="ji${n}">Instrucciones del juego</label><textarea id="ji${n}" data-j="instrucciones" placeholder="Ej: Rellena los huecos con la palabra que resume nuestro mejor plan de este año">${esc((d.juego && d.juego.instrucciones) || '')}</textarea></div>
+          <div class="field"><label for="jr${n}">Palabra secreta</label><input type="text" id="jr${n}" data-j="respuesta" value="${esc((d.juego && d.juego.respuesta) || '')}" placeholder="Ej: VIAJE" autocapitalize="characters" autocomplete="off" spellcheck="false"><small class="jinfo"></small></div>
+          <div class="field" style="margin:0"><label for="jp${n}">Pista (opcional)</label><input type="text" id="jp${n}" data-j="pista" value="${esc((d.juego && d.juego.pista) || '')}" placeholder="Ej: Empieza por V"></div>
+        </div>
       </div>
     </details>`;
   }).join('');
-  for (let n = 1; n <= 24; n++) { pintarCab(n); pintarFotos(n); pintarVideo(n); }
+  for (let n = 1; n <= 24; n++) { pintarCab(n); pintarFotos(n); pintarVideo(n); infoJuego(n); }
   progreso();
 }
 
@@ -236,7 +247,20 @@ async function subir(blob, tipo) {
 }
 
 ['para', 'de', 'pie'].forEach(k => $(k).addEventListener('input', e => { S[k] = e.target.value; guardar(); }));
+const normaliza = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9Ñ]/g, '');
+function infoJuego(n) {
+  const el = caja(n), j = S.dias[n].juego || {}, r = normaliza(j.respuesta).slice(0, 20);
+  el.querySelector('.juego').hidden = !j.activo;
+  el.querySelector('.jinfo').textContent = r ? r.length + ' huecos: ' + r.split('').map(() => '_').join(' ') : 'Escribe la palabra (máx. 20 letras). Mayúsculas y tildes dan igual.';
+}
 $('dias').addEventListener('input', e => {
+  const jk = e.target.dataset.j;
+  if (jk) {
+    const n = +e.target.closest('details').dataset.n;
+    const j = S.dias[n].juego = S.dias[n].juego || {activo: false, instrucciones: '', respuesta: '', pista: ''};
+    j[jk] = jk === 'activo' ? e.target.checked : e.target.value;
+    infoJuego(n); pintarCab(n); guardar(); return;
+  }
   const k = e.target.dataset.k; if (!k) return;
   const n = +e.target.closest('details').dataset.n;
   S.dias[n][k] = k === 'video' ? e.target.value.trim() : e.target.value;

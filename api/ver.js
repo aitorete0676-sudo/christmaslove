@@ -1,6 +1,6 @@
 // Lo que ve la novia: solo el contenido de las ventanas ya abiertas.
 // Con ?id=demo devuelve un ejemplo. Con cabecera x-token (dueño) devuelve todo para la vista previa.
-import { leerCal, tokenOk, tokenDe, hoyMadrid, abierta, json, error } from './_lib.js';
+import { leerCal, tokenOk, tokenDe, hoyMadrid, abierta, diaPublico, json, error } from './_lib.js';
 
 const DEMO = {
   para: 'mi amor', de: 'Tu nombre', pie: 'Así lo verá ella', anio: 2026,
@@ -18,7 +18,8 @@ export async function GET(req) {
   const dueno = tokenOk(doc, tokenDe(req));
   const dias = {}, abiertas = [];
   for (let n = 1; n <= 24; n++) {
-    if (dueno || abierta(n, doc.anio, h)) { dias[n] = doc.dias[n]; abiertas.push(n); }
+    if (dueno) { dias[n] = doc.dias[n]; abiertas.push(n); }
+    else if (abierta(n, doc.anio, h)) { dias[n] = diaPublico(doc.dias[n], false); abiertas.push(n); }
   }
   return json({ para: doc.para, de: doc.de, pie: doc.pie, anio: doc.anio, hoy: h, todo: dueno, abiertas, dias });
 }

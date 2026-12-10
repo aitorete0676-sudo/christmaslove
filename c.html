@@ -78,6 +78,21 @@ footer{text-align:center;margin-top:28px;color:var(--muted);font:500 18px "Cormo
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .cerrar{position:sticky;top:0;display:block;margin:-12px -8px -32px auto;width:44px;height:44px;border-radius:50%;border:0;background:#7a1630;color:#fff;font-size:24px;line-height:1;cursor:pointer;z-index:2}
 .firma{text-align:right;font:400 30px "Great Vibes",cursive;color:#7a1630;margin:0}
+.juegoBox{text-align:center;padding:4px 0 8px}
+.candado{width:56px;height:56px;margin:0 auto 10px;border-radius:50%;background:#7a1630;display:grid;place-items:center;transition:transform .5s,background .5s}
+.candado svg{width:26px;height:26px;fill:#f2c46d}
+.candado.abierto{background:#1d5a3d;transform:scale(1.15) rotate(-12deg)}
+.jIns{text-align:center}
+.huecos{display:grid;grid-template-columns:repeat(var(--n),minmax(0,56px));justify-content:center;gap:8px;margin:18px 0 20px}
+.letra{width:100%;aspect-ratio:4/5;min-height:52px;border:0;border-bottom:3px solid #7a1630;border-radius:10px 10px 4px 4px;background:#fff;color:#7a1630;text-align:center;font:700 clamp(24px,7vw,34px)/1 "DM Sans",sans-serif;text-transform:uppercase;padding:0;box-shadow:inset 0 -2px 0 rgba(0,0,0,.04)}
+.letra:focus{outline:2px solid #f2c46d;outline-offset:2px}
+.letra.bien{background:#f2c46d;border-color:#c9952f;color:#3b0a18;transform:translateY(-4px);transition:.3s}
+.huecos.mal{animation:shake .45s}
+.btnJ{min-height:50px;padding:0 30px;border:0;border-radius:14px;background:#c8102e;color:#fff;font:700 17px "DM Sans",sans-serif;cursor:pointer;box-shadow:0 8px 20px rgba(200,16,46,.3)}
+.pistaB{display:block;margin:14px auto 0;background:none;border:0;color:#9b3550;text-decoration:underline;font:600 15px "DM Sans",sans-serif;cursor:pointer;min-height:40px}
+.pistaT{display:block;margin:14px auto 0;background:#fff4d6;border:1px solid #f0d58a;border-radius:10px;padding:8px 14px;color:#5b0f24;font:600 15px "DM Sans",sans-serif}
+.sheet.revela>*:not(.cerrar){animation:aparece .6s ease-out}
+@keyframes aparece{from{opacity:0;transform:translateY(10px)}}
 .heart{position:fixed;z-index:25;pointer-events:none;width:22px;height:22px;fill:var(--rose)}
 @media(prefers-reduced-motion:reduce){.door,.sheet,.modal{transition:none}.cell.today .door{animation:none}}
 </style>
@@ -180,6 +195,19 @@ function abrirModal(n) {
   const x = document.createElement('button'); x.className = 'cerrar'; x.setAttribute('aria-label', 'Cerrar'); x.textContent = '×'; sh.appendChild(x);
   const f = document.createElement('div'); f.className = 'fecha'; f.textContent = 'Día ' + n + ' · ' + n + ' de ' + MESES[11]; sh.appendChild(f);
   const t = document.createElement('h2'); t.textContent = d.titulo || 'Día ' + n; sh.appendChild(t);
+  const cuerpo = document.createElement('div'); sh.appendChild(cuerpo);
+  const j = d.juego;
+  if (j && j.activo !== false && !j.resuelto && (j.huecos || j.respuesta)) pintarJuego(cuerpo, n, d);
+  else pintarContenido(cuerpo, n, d);
+  const cerrar = () => { m.classList.remove('show'); setTimeout(() => m.remove(), 350); document.removeEventListener('keydown', esc); };
+  const esc = e => { if (e.key === 'Escape') cerrar(); };
+  x.onclick = cerrar; m.onclick = e => { if (e.target === m) cerrar(); };
+  document.addEventListener('keydown', esc);
+  document.body.appendChild(m); requestAnimationFrame(() => m.classList.add('show')); x.focus({preventScroll: true});
+}
+
+function pintarContenido(sh, n, d) {
+  sh.innerHTML = '';
   const fotos = (d.fotos || []).filter(Boolean);
   if (fotos.length) {
     const g = document.createElement('div'); g.className = 'fotos' + (fotos.length > 1 ? ' multi' : '');
@@ -194,11 +222,63 @@ function abrirModal(n) {
     sh.appendChild(v);
   }
   if (C.de) { const fi = document.createElement('p'); fi.className = 'firma'; fi.textContent = C.de; sh.appendChild(fi); }
-  const cerrar = () => { m.classList.remove('show'); setTimeout(() => m.remove(), 350); document.removeEventListener('keydown', esc); };
-  const esc = e => { if (e.key === 'Escape') cerrar(); };
-  x.onclick = cerrar; m.onclick = e => { if (e.target === m) cerrar(); };
-  document.addEventListener('keydown', esc);
-  document.body.appendChild(m); requestAnimationFrame(() => m.classList.add('show')); x.focus({preventScroll: true});
+}
+
+/* juego: rellenar los huecos para desbloquear el día */
+const claveResp = n => 'cl-resp-' + ID + '-' + n;
+async function resolver(n, resp) {
+  const r = await fetch('/api/resolver?id=' + encodeURIComponent(ID) + '&dia=' + n, {method: 'POST', headers: Object.assign({'content-type': 'application/json'}, TOKEN ? {'x-token': TOKEN} : {}), body: JSON.stringify({respuesta: resp})});
+  if (!r.ok) throw new Error('red');
+  return r.json();
+}
+function pintarJuego(sh, n, d) {
+  const j = d.juego, N = j.huecos || String(j.respuesta || '').length;
+  sh.innerHTML = '';
+  const caja = document.createElement('div'); caja.className = 'juegoBox';
+  const ic = document.createElement('div'); ic.className = 'candado'; ic.innerHTML = '<svg viewBox="0 0 24 24"><use href="#i-lock"/></svg>'; caja.appendChild(ic);
+  const ins = document.createElement('p'); ins.className = 'texto jIns'; ins.textContent = j.instrucciones || 'Rellena los huecos para desbloquear tu sorpresa.'; caja.appendChild(ins);
+  const fila = document.createElement('div'); fila.className = 'huecos'; fila.style.setProperty('--n', N);
+  const cs = Array.from({length: N}, (_, i) => { const c = document.createElement('input'); c.className = 'letra'; c.maxLength = 1; c.autocomplete = 'off'; c.setAttribute('autocapitalize', 'characters'); c.spellcheck = false; c.setAttribute('aria-label', 'Letra ' + (i + 1)); fila.appendChild(c); return c; });
+  caja.appendChild(fila);
+  const btn = document.createElement('button'); btn.className = 'btnJ'; btn.type = 'button'; btn.textContent = 'Desbloquear'; caja.appendChild(btn);
+  if (j.pista) { const pb = document.createElement('button'); pb.type = 'button'; pb.className = 'pistaB'; pb.textContent = 'Ver pista'; pb.onclick = () => { pb.className = 'pistaT'; pb.textContent = j.pista; pb.disabled = true; }; caja.appendChild(pb); }
+  sh.appendChild(caja);
+  const limpia = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9Ñ]/g, '');
+  cs.forEach((c, i) => {
+    c.addEventListener('input', () => {
+      const v = limpia(c.value);
+      if (v.length > 1) { v.split('').slice(0, N - i).forEach((ch, k) => cs[i + k].value = ch); (cs[Math.min(i + v.length, N - 1)]).focus(); return; }
+      c.value = v; if (v && i < N - 1) cs[i + 1].focus();
+      if (cs.every(x => x.value)) comprobar();
+    });
+    c.addEventListener('keydown', e => { if (e.key === 'Backspace' && !c.value && i > 0) { cs[i - 1].value = ''; cs[i - 1].focus(); e.preventDefault(); } if (e.key === 'Enter') comprobar(); });
+    c.addEventListener('paste', e => { const t = limpia((e.clipboardData || window.clipboardData).getData('text')); if (!t) return; e.preventDefault(); t.split('').slice(0, N - i).forEach((ch, k) => cs[i + k].value = ch); if (cs.every(x => x.value)) comprobar(); });
+  });
+  let ocupado = false;
+  async function comprobar() {
+    if (ocupado) return;
+    const resp = cs.map(c => c.value).join('');
+    if (resp.length < N) { toast('Te faltan letras'); return; }
+    ocupado = true; btn.textContent = 'Comprobando…';
+    try {
+      const r = await resolver(n, resp);
+      if (!r.ok) {
+        fila.classList.remove('mal'); void fila.offsetWidth; fila.classList.add('mal');
+        toast('Casi… prueba otra vez'); btn.textContent = 'Desbloquear'; ocupado = false; return;
+      }
+      try { localStorage.setItem(claveResp(n), resp); } catch (e) {}
+      cs.forEach((c, k) => { c.disabled = true; setTimeout(() => c.classList.add('bien'), k * 90); });
+      ic.classList.add('abierto');
+      const rr = sh.getBoundingClientRect(); corazones(rr.left + rr.width / 2, rr.top + rr.height / 2, 40);
+      C.dias[n] = r.dia;
+      setTimeout(() => { sh.classList.add('revela'); pintarContenido(sh, n, r.dia); }, motion ? 1100 : 0);
+    } catch (e) { toast('Sin conexión. Prueba otra vez.'); btn.textContent = 'Desbloquear'; ocupado = false; }
+  }
+  btn.onclick = comprobar;
+  // Si ya lo resolvió antes en este móvil, se desbloquea solo
+  let guardada = ''; try { guardada = localStorage.getItem(claveResp(n)) || ''; } catch (e) {}
+  if (guardada && !TOKEN) resolver(n, guardada).then(r => { if (r.ok) { C.dias[n] = r.dia; pintarContenido(sh, n, r.dia); } }).catch(() => {});
+  else setTimeout(() => cs[0].focus({preventScroll: true}), 500);
 }
 
 $('grid').addEventListener('click', e => {

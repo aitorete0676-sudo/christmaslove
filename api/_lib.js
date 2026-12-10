@@ -106,6 +106,21 @@ function videoOk(v) {
   try { const u = new URL(v); if (u.protocol === 'https:' && /(^|\.)(youtube\.com|youtu\.be)$/.test(u.hostname)) return v.slice(0, 300); } catch {}
   return '';
 }
+export const normaliza = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9Ñ]/g, '');
+function juegoOk(j) {
+  if (!j) return null;
+  const respuesta = normaliza(j.respuesta).slice(0, 20), instrucciones = txt(j.instrucciones, 5000), pista = txt(j.pista, 300);
+  if (!respuesta && !instrucciones && !pista) return null;
+  return { activo: !!j.activo && !!respuesta, instrucciones, respuesta, pista };
+}
+// Lo que ve ella de un día con juego sin resolver: instrucciones y nº de huecos, nunca la respuesta ni la recompensa
+export function diaPublico(d, resuelto) {
+  if (!d) return d;
+  const { juego, ...resto } = d;
+  if (!juego || !juego.activo) return resto;
+  if (resuelto) return Object.assign(resto, { juego: { resuelto: true } });
+  return { titulo: d.titulo, juego: { instrucciones: juego.instrucciones, huecos: juego.respuesta.length, pista: juego.pista } };
+}
 export function limpiar(entrada, previo) {
   const out = { para: txt(entrada.para, 200), de: txt(entrada.de, 200), pie: txt(entrada.pie, 1000), dias: {} };
   for (let n = 1; n <= 24; n++) {
@@ -115,6 +130,7 @@ export function limpiar(entrada, previo) {
       texto: txt(d.texto, 100000),
       fotos: (Array.isArray(d.fotos) ? d.fotos : []).filter(urlPropia).slice(0, MAX_FOTOS_DIA),
       video: videoOk(d.video),
+      juego: juegoOk(d.juego),
     };
   }
   return Object.assign({}, previo, out);
